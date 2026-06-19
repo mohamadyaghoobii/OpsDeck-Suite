@@ -1,24 +1,11 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Pod
 metadata:
-  name: payments-api
-  labels:
-    app: payments-api
+  name: privileged-api
 spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: payments-api
-  template:
-    metadata:
-      labels:
-        app: payments-api
-    spec:
-      hostNetwork: true
-      containers:
-        - name: api
-          image: payments-api:latest
-          securityContext:
-            privileged: true
-          ports:
-            - containerPort: 8080
+  hostNetwork: true
+  containers:
+    - name: api
+      image: nginx:latest
+      securityContext:
+        privileged: true
