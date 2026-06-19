@@ -1,22 +1,44 @@
 import json
 import re
+
 import yaml
 
 
 def detect_module(content: str, filename: str | None) -> str:
     name = (filename or "").lower()
     text = content.lower()
-    if name.endswith(".tf") or "resource \"aws_" in text or "terraform {" in text:
+    if name.endswith(".tf") or 'resource "aws_' in text or "terraform {" in text or "provider \"" in text:
         return "stacklint"
-    if "dockerfile" in name or re.search(r"(?m)^from\s+", text):
+    if "dockerfile" in name or re.search(r"(?m)^from\s+\S+", text):
         return "dockyard"
-    if "jenkinsfile" in name or "github/workflows" in name or "stages:" in text or "jobs:" in text and "runs-on" in text:
+    if "jenkinsfile" in name or ".github/workflows" in name or "github/workflows" in name:
         return "gatehouse"
-    if name.endswith("package.json") or name.endswith("requirements.txt") or name.endswith(".env") or "dependencies" in text or "api_key" in text:
+    if "stages:" in text or ("jobs:" in text and "runs-on" in text) or ("on:" in text and "uses:" in text):
+        return "gatehouse"
+    if name.endswith("package.json") or name.endswith("requirements.txt") or name.endswith(".env"):
         return "tracepack"
     if "apiversion:" in text and "kind:" in text:
         return "podscope"
+    if "dependencies" in text or "api_key" in text or "=" in text:
+        return "tracepack"
     return "tracepack"
+
+
+def detect_input_type(content: str, filename: str | None) -> str:
+    name = (filename or "").lower()
+    if name.endswith(".tf"):
+        return "terraform"
+    if "dockerfile" in name or re.search(r"(?m)^from\s+\S+", content.lower()):
+        return "dockerfile"
+    if name.endswith(".env") or "/.env" in name:
+        return "dotenv"
+    if name.endswith(".json") or content.strip().startswith("{"):
+        return "json"
+    if name.endswith("requirements.txt"):
+        return "requirements"
+    if name.endswith((".yaml", ".yml")) or re.search(r"(?m)^\s*\w+:", content):
+        return "yaml"
+    return "text"
 
 
 def parse_yaml_documents(content: str) -> list[dict]:

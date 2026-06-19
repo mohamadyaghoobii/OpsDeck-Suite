@@ -7,7 +7,7 @@ app = FastAPI(title=settings.app_name, version=settings.api_version)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -15,10 +15,14 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": settings.app_name}
+    return {"status": "ok", "service": settings.app_name, "version": settings.api_version}
 
 @app.get("/ready")
 def ready():
-    return {"status": "ready", "environment": settings.environment}
+    return {
+        "status": "ready",
+        "environment": settings.environment,
+        "ai_provider": settings.ai_provider,
+    }
 
 app.include_router(router)

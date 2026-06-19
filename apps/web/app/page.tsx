@@ -1,186 +1,135 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { analyzeModule, type AnalyzeResult } from "../lib/api"
-import { FindingCard } from "../components/FindingCard"
-import { MetricCard } from "../components/MetricCard"
-import { ModuleCard } from "../components/ModuleCard"
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { getModules, type ModuleInfo } from "../lib/api"
+import { formatDate, gradeTone } from "../lib/format"
+import { useStore } from "../lib/store"
+import { Icon } from "../components/Icon"
+import { EmptyState, PageHeader, ScoreRing, SeverityBar, SeverityLegend, StatCard } from "../components/ui"
 
-const modules = [
-  { id: "auto", name: "Auto Detect", description: "Let OpsDeck pick the module" },
-  { id: "podscope", name: "Podscope", description: "Kubernetes manifest review" },
-  { id: "dockyard", name: "Dockyard", description: "Dockerfile and build review" },
-  { id: "gatehouse", name: "Gatehouse", description: "CI/CD pipeline review" },
-  { id: "stacklint", name: "Stacklint", description: "Terraform and IaC review" },
-  { id: "tracepack", name: "Tracepack", description: "Secrets and dependency review" }
-]
+export default function OverviewPage() {
+  const { runs, lastResult, activeProject } = useStore()
+  const [modules, setModules] = useState<ModuleInfo[]>([])
 
-const samples: Record<string, { filename: string; content: string }> = {
-  podscope: {
-    filename: "deployment.yaml",
-    content: `apiVersion: v1
-kind: Pod
-metadata:
-  name: risky
-spec:
-  hostNetwork: true
-  containers:
-    - name: app
-      image: nginx:latest
-      securityContext:
-        privileged: true`
-  },
-  dockyard: {
-    filename: "Dockerfile",
-    content: `FROM node:latest
-RUN curl https://example.invalid/install.sh | sh
-CMD ["node", "server.js"]`
-  },
-  gatehouse: {
-    filename: "workflow.yml",
-    content: `name: ci
-on: pull_request_target
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: echo $SECRET_TOKEN`
-  },
-  stacklint: {
-    filename: "main.tf",
-    content: `resource "aws_db_instance" "main" {
-  publicly_accessible = true
-}
-resource "aws_security_group" "ssh" {
-  ingress {
-    from_port = 22
-    to_port = 22
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-}`
-  },
-  tracepack: {
-    filename: ".env",
-    content: `API_TOKEN=demo_token_1234567890abcdef
-requests>=2.0`
-  }
-}
+  useEffect(() => {
+    getModules().then((data) => setModules(data.modules)).catch(() => setModules([]))
+  }, [])
 
-export default function Home() {
-  const [module, setModule] = useState("auto")
-  const [filename, setFilename] = useState("deployment.yaml")
-  const [content, setContent] = useState(samples.podscope.content)
-  const [result, setResult] = useState<AnalyzeResult | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const findingCount = result?.findings.length || 0
-  const categoryCount = useMemo(() => Object.keys(result?.category_counts || {}).length, [result])
-
-  async function runAnalysis() {
-    setLoading(true)
-    setError(null)
-    try {
-      const next = await analyzeModule(module, content, filename)
-      setResult(next)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Analysis failed")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  function loadSample(id: string) {
-    const sample = samples[id]
-    if (sample) {
-      setModule(id)
-      setFilename(sample.filename)
-      setContent(sample.content)
-      setResult(null)
-    }
-  }
+  const active = modules.filter((m) => m.status === "active")
+  const planned = modules.filter((m) => m.status !== "active")
+  const ruleTotal = modules.reduce((sum, m) => sum + m.rule_count, 0)
+  const openFindings = lastResult?.findings.length ?? 0
 
   return (
-    <main className="page">
+    <div>
       <section className="hero">
         <div>
-          <span className="eyebrow">OpsDeck final platform</span>
-          <h1>One DevSecOps review surface for every config that ships.</h1>
-          <p>Analyze Kubernetes, Dockerfiles, CI/CD pipelines, Terraform, secrets, and dependency manifests from a single product interface.</p>
+          <span className="eyebrow">Unified DevSecOps platform</span>
+          <h1>One review surface for every config that ships.</h1>
+          <p>
+            OpsDeck Suite brings Kubernetes, container builds, CI/CD pipelines, infrastructure-as-code,
+            secrets, and dependency reviews into a single workspace — with a unified finding schema,
+            risk scoring, remediation guidance, and exportable reports.
+          </p>
+          <div className="hero-actions">
+            <Link href="/analyze" className="solid-btn">
+              <Icon name="bolt" className="btn-icon" /> Run analysis
+            </Link>
+            <Link href="/modules" className="ghost-btn">
+              <Icon name="modules" className="btn-icon" /> Browse modules
+            </Link>
+          </div>
         </div>
-        <div className="hero-card">
-          <strong>Integrated modules</strong>
-          <span>Podscope · Dockyard · Gatehouse · Stacklint · Tracepack</span>
+        <div className="hero-aside">
+          {lastResult ? (
+            <ScoreRing score={lastResult.score} grade={lastResult.grade} />
+          ) : (
+            <ScoreRing score={100} grade="A" />
+          )}
+          <div className="hero-modules">
+            {active.map((m) => <span key={m.id} className="chip muted">{m.name}</span>)}
+          </div>
         </div>
       </section>
 
-      <section className="module-grid">
-        {modules.map((item) => (
-          <ModuleCard key={item.id} name={item.name} module={item.id} description={item.description} active={module === item.id} onSelect={() => setModule(item.id)} />
-        ))}
-      </section>
+      <div className="grid cols-4">
+        <StatCard label="Active modules" value={active.length} hint={`${planned.length} planned`} />
+        <StatCard label="Detection rules" value={ruleTotal} hint="Across active modules" />
+        <StatCard
+          label="Last score"
+          value={lastResult ? `${lastResult.score}` : "—"}
+          hint={lastResult ? `Grade ${lastResult.grade} · ${lastResult.module_name}` : "No runs yet"}
+          tone={lastResult ? gradeTone(lastResult.grade) : undefined}
+        />
+        <StatCard label="Open findings" value={openFindings} hint={`Workspace: ${activeProject?.name ?? "—"}`} />
+      </div>
 
-      <section className="workspace">
-        <div className="panel editor-panel">
-          <div className="panel-head">
-            <div>
-              <span className="eyebrow">Analyzer</span>
-              <h2>Paste config and run review</h2>
+      <div className="grid cols-2 section-gap">
+        <section className="panel">
+          <div className="panel-title">
+            <h2>Risk breakdown</h2>
+            <span className="eyebrow">Last run</span>
+          </div>
+          {lastResult ? (
+            <>
+              <div className="result-summary" style={{ marginBottom: 16 }}>
+                <ScoreRing score={lastResult.score} grade={lastResult.grade} />
+                <p>{lastResult.grade_explanation}</p>
+              </div>
+              <SeverityBar counts={lastResult.severity_counts} />
+              <SeverityLegend counts={lastResult.severity_counts} />
+            </>
+          ) : (
+            <EmptyState
+              title="No analysis yet"
+              description="Run your first review to see severity and category breakdowns here."
+              action={<Link href="/analyze" className="solid-btn small">Go to Analyze</Link>}
+            />
+          )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-title">
+            <h2>Recent runs</h2>
+            <Link href="/findings" className="hint-text">View findings →</Link>
+          </div>
+          {runs.length ? (
+            <div className="run-list">
+              {runs.slice(0, 6).map((run) => (
+                <div key={run.id} className="run-item">
+                  <div>
+                    <strong>{run.module_name}</strong>
+                    <div className="hint-text">{run.findings_count} findings · {formatDate(run.created_at)}</div>
+                  </div>
+                  <span className={`run-grade ${gradeTone(run.grade)}`} style={{ color: "var(--text)" }}>{run.grade}</span>
+                </div>
+              ))}
             </div>
-            <button className="primary" onClick={runAnalysis} disabled={loading}>{loading ? "Analyzing" : "Analyze"}</button>
-          </div>
-          <div className="input-row">
-            <input value={filename} onChange={(event) => setFilename(event.target.value)} placeholder="filename" />
-            <select value={module} onChange={(event) => setModule(event.target.value)}>
-              {modules.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </div>
-          <textarea value={content} onChange={(event) => setContent(event.target.value)} spellCheck={false} />
-          <div className="sample-row">
-            {Object.keys(samples).map((id) => <button key={id} onClick={() => loadSample(id)}>{id}</button>)}
-          </div>
-          {error ? <div className="error-box">{error}</div> : null}
-        </div>
+          ) : (
+            <EmptyState title="No runs recorded" description="Completed analyses appear here as a lightweight local history." />
+          )}
+        </section>
+      </div>
 
-        <div className="panel result-panel">
-          <div className="panel-head">
-            <div>
-              <span className="eyebrow">Result</span>
-              <h2>{result ? `${result.module} review` : "Waiting for analysis"}</h2>
+      <section className="panel section-gap">
+        <div className="panel-title">
+          <h2>Module status</h2>
+          <Link href="/modules" className="hint-text">Full catalog →</Link>
+        </div>
+        <div className="grid cols-4">
+          {modules.map((m) => (
+            <div key={m.id} className="stat-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="module-icon" style={{ width: 32, height: 32 }}><Icon name={m.icon} /></span>
+                <span className={`status-pill status-${m.status}`}>{m.status}</span>
+              </div>
+              <strong style={{ fontSize: 15 }}>{m.name}</strong>
+              <small className="stat-hint">{m.short_description}</small>
             </div>
-            <span className="grade">{result?.grade || "-"}</span>
-          </div>
-          <div className="metrics">
-            <MetricCard label="Score" value={result?.score ?? "-"} detail="Unified risk score" />
-            <MetricCard label="Findings" value={findingCount} detail="Deterministic matches" />
-            <MetricCard label="Categories" value={categoryCount} detail="Risk groups" />
-          </div>
-          <p className="summary">{result?.summary || "Run an analysis to see severity counts, affected resources, remediation, and next steps."}</p>
-          {result ? (
-            <div className="next-steps">
-              <strong>Next steps</strong>
-              {result.recommended_next_steps.map((step) => <span key={step}>{step}</span>)}
-            </div>
-          ) : null}
+          ))}
         </div>
       </section>
-
-      <section className="panel findings-panel">
-        <div className="panel-head">
-          <div>
-            <span className="eyebrow">Findings</span>
-            <h2>Actionable remediation queue</h2>
-          </div>
-        </div>
-        {result && result.findings.length ? (
-          <div className="findings-list">
-            {result.findings.map((item, index) => <FindingCard key={`${item.id}-${index}`} finding={item} />)}
-          </div>
-        ) : (
-          <div className="empty-state">No findings yet. Load a sample or paste your own config.</div>
-        )}
-      </section>
-    </main>
+    </div>
   )
 }

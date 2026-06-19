@@ -1,40 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="Inter, Segoe UI, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0f172a"/>
-      <stop offset="1" stop-color="#082f49"/>
+      <stop offset="0" stop-color="#0a1020"/>
+      <stop offset="1" stop-color="#070b16"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#34d399"/>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c9bff"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#facc15"/>
     </linearGradient>
   </defs>
-  <rect width="1200" height="700" rx="36" fill="url(#bg)"/>
-  <circle cx="160" cy="120" r="160" fill="#38bdf8" opacity="0.14"/>
-  <circle cx="1050" cy="620" r="220" fill="#34d399" opacity="0.1"/>
-  <rect x="56" y="48" width="1088" height="604" rx="28" fill="#020617" opacity="0.58" stroke="#38bdf8" stroke-opacity="0.22"/>
-  <text x="92" y="106" fill="#e0f2fe" font-family="Inter, Arial" font-size="34" font-weight="800">OpsDeck Suite</text>
-  <text x="92" y="138" fill="#93c5fd" font-family="Inter, Arial" font-size="16">Unified DevOps and DevSecOps Review Surface</text>
-  <rect x="92" y="178" width="196" height="118" rx="20" fill="#0f172a" stroke="#1e293b"/>
-  <rect x="316" y="178" width="196" height="118" rx="20" fill="#0f172a" stroke="#1e293b"/>
-  <rect x="540" y="178" width="196" height="118" rx="20" fill="#0f172a" stroke="#1e293b"/>
-  <rect x="764" y="178" width="288" height="118" rx="20" fill="url(#accent)" opacity="0.88"/>
-  <text x="116" y="222" fill="#7dd3fc" font-family="Inter, Arial" font-size="14" font-weight="700">MODULES</text>
-  <text x="116" y="264" fill="#f8fafc" font-family="Inter, Arial" font-size="42" font-weight="900">5</text>
-  <text x="340" y="222" fill="#7dd3fc" font-family="Inter, Arial" font-size="14" font-weight="700">FINDINGS</text>
-  <text x="340" y="264" fill="#f8fafc" font-family="Inter, Arial" font-size="42" font-weight="900">18</text>
-  <text x="564" y="222" fill="#7dd3fc" font-family="Inter, Arial" font-size="14" font-weight="700">GRADE</text>
-  <text x="564" y="264" fill="#f8fafc" font-family="Inter, Arial" font-size="42" font-weight="900">B</text>
-  <text x="796" y="222" fill="#052e16" font-family="Inter, Arial" font-size="18" font-weight="800">Integrated analysis</text>
-  <text x="796" y="256" fill="#064e3b" font-family="Inter, Arial" font-size="15">Kubernetes · Dockerfile · CI/CD · IaC · Secrets</text>
-  <rect x="92" y="334" width="480" height="250" rx="24" fill="#0f172a" stroke="#1e293b"/>
-  <text x="120" y="382" fill="#f8fafc" font-family="Inter, Arial" font-size="22" font-weight="800">Analyzer workspace</text>
-  <rect x="120" y="414" width="404" height="22" rx="8" fill="#1e293b"/>
-  <rect x="120" y="454" width="360" height="22" rx="8" fill="#1e293b"/>
-  <rect x="120" y="494" width="420" height="22" rx="8" fill="#1e293b"/>
-  <rect x="608" y="334" width="444" height="250" rx="24" fill="#0f172a" stroke="#1e293b"/>
-  <text x="636" y="382" fill="#f8fafc" font-family="Inter, Arial" font-size="22" font-weight="800">Remediation queue</text>
-  <rect x="636" y="418" width="360" height="18" rx="8" fill="#ef4444" opacity="0.7"/>
-  <rect x="636" y="462" width="312" height="18" rx="8" fill="#f59e0b" opacity="0.7"/>
-  <rect x="636" y="506" width="380" height="18" rx="8" fill="#38bdf8" opacity="0.7"/>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <circle cx="1050" cy="40" r="320" fill="#7c9bff" opacity="0.08"/>
+
+  <rect x="0" y="0" width="240" height="720" fill="#080d18"/>
+  <line x1="240" y1="0" x2="240" y2="720" stroke="#1d2740" stroke-width="1"/>
+  <rect x="24" y="28" width="40" height="40" rx="11" fill="url(#brand)"/>
+  <path d="M44 38 l-12 5 v8 c0 7 5 11 12 14 c7 -3 12 -7 12 -14 v-8 z" fill="none" stroke="#06122a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="76" y="48" fill="#e8eef9" font-size="18" font-weight="700">OpsDeck</text>
+  <text x="76" y="64" fill="#6f80a3" font-size="11" letter-spacing="3">SUITE</text>
+
+  <g font-size="14" fill="#9fb0d0">
+    <rect x="16" y="104" width="208" height="38" rx="10" fill="#19223c"/>
+    <text x="40" y="128" fill="#ffffff" font-weight="600">Overview</text>
+    <text x="40" y="172">Projects</text>
+    <text x="40" y="212">Analyze</text>
+    <text x="40" y="252">Modules</text>
+    <text x="40" y="292">Findings</text>
+    <text x="40" y="332">Reports</text>
+    <text x="40" y="372">Integrations</text>
+    <text x="40" y="412">Settings</text>
+  </g>
+
+  <text x="276" y="56" fill="#6f80a3" font-size="11" letter-spacing="2">WORKSPACE</text>
+  <rect x="276" y="64" width="220" height="38" rx="10" fill="#111a2e" stroke="#1d2740"/>
+  <text x="294" y="88" fill="#e8eef9" font-size="14" font-weight="600">Payments Platform</text>
+  <rect x="510" y="70" width="90" height="26" rx="13" fill="none" stroke="#1d2740"/>
+  <text x="524" y="87" fill="#59e3c5" font-size="12">production</text>
+  <rect x="1012" y="64" width="150" height="38" rx="11" fill="url(#brand)"/>
+  <text x="1040" y="88" fill="#06122a" font-size="14" font-weight="700">Run analysis</text>
+
+  <rect x="276" y="132" width="206" height="92" rx="14" fill="#0f1830" stroke="#1d2740"/>
+  <text x="296" y="160" fill="#6f80a3" font-size="11" letter-spacing="1">ACTIVE MODULES</text>
+  <text x="296" y="198" fill="#e8eef9" font-size="30" font-weight="800">5</text>
+  <rect x="498" y="132" width="206" height="92" rx="14" fill="#0f1830" stroke="#1d2740"/>
+  <text x="518" y="160" fill="#6f80a3" font-size="11" letter-spacing="1">DETECTION RULES</text>
+  <text x="518" y="198" fill="#e8eef9" font-size="30" font-weight="800">25</text>
+  <rect x="720" y="132" width="206" height="92" rx="14" fill="#0f1830" stroke="#1d2740"/>
+  <text x="740" y="160" fill="#6f80a3" font-size="11" letter-spacing="1">LAST SCORE</text>
+  <text x="740" y="198" fill="#fb923c" font-size="30" font-weight="800">62</text>
+  <rect x="942" y="132" width="220" height="92" rx="14" fill="#0f1830" stroke="#1d2740"/>
+  <text x="962" y="160" fill="#6f80a3" font-size="11" letter-spacing="1">OPEN FINDINGS</text>
+  <text x="962" y="198" fill="#e8eef9" font-size="30" font-weight="800">7</text>
+
+  <rect x="276" y="248" width="436" height="300" rx="16" fill="#0e1729" stroke="#1d2740"/>
+  <text x="298" y="282" fill="#e8eef9" font-size="16" font-weight="700">Risk breakdown</text>
+  <text x="640" y="282" fill="#59e3c5" font-size="10" letter-spacing="2">LAST RUN</text>
+  <circle cx="362" cy="372" r="48" fill="none" stroke="#1d2740" stroke-width="10"/>
+  <circle cx="362" cy="372" r="48" fill="none" stroke="url(#ring)" stroke-width="10" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="114" transform="rotate(-90 362 372)"/>
+  <text x="362" y="380" fill="#e8eef9" font-size="26" font-weight="800" text-anchor="middle">62</text>
+  <text x="362" y="400" fill="#9fb0d0" font-size="11" text-anchor="middle">Grade D</text>
+  <text x="440" y="356" fill="#9fb0d0" font-size="13">Grade D at 62/100. Score reduced by</text>
+  <text x="440" y="376" fill="#9fb0d0" font-size="13">1 critical, 1 high, and 2 medium</text>
+  <text x="440" y="396" fill="#9fb0d0" font-size="13">findings weighted by confidence.</text>
+  <rect x="298" y="452" width="120" height="12" rx="6" fill="#f87171"/>
+  <rect x="424" y="452" width="120" height="12" rx="6" fill="#fb923c"/>
+  <rect x="550" y="452" width="140" height="12" rx="6" fill="#facc15"/>
+  <text x="298" y="492" fill="#9fb0d0" font-size="12">critical 1   high 1   medium 2   low 3</text>
+
+  <rect x="726" y="248" width="436" height="300" rx="16" fill="#0e1729" stroke="#1d2740"/>
+  <text x="748" y="282" fill="#e8eef9" font-size="16" font-weight="700">Findings</text>
+  <rect x="748" y="300" width="392" height="56" rx="11" fill="#0f1830" stroke="#7a2c2c"/>
+  <rect x="748" y="300" width="4" height="56" rx="2" fill="#f87171"/>
+  <text x="766" y="324" fill="#f87171" font-size="11" font-weight="700">CRITICAL</text>
+  <text x="766" y="345" fill="#e8eef9" font-size="13" font-weight="600">Privileged container detected</text>
+  <rect x="748" y="364" width="392" height="56" rx="11" fill="#0f1830" stroke="#1d2740"/>
+  <rect x="748" y="364" width="4" height="56" rx="2" fill="#fb923c"/>
+  <text x="766" y="388" fill="#fb923c" font-size="11" font-weight="700">HIGH</text>
+  <text x="766" y="409" fill="#e8eef9" font-size="13" font-weight="600">Host network is enabled</text>
+  <rect x="748" y="428" width="392" height="56" rx="11" fill="#0f1830" stroke="#1d2740"/>
+  <rect x="748" y="428" width="4" height="56" rx="2" fill="#facc15"/>
+  <text x="766" y="452" fill="#facc15" font-size="11" font-weight="700">MEDIUM</text>
+  <text x="766" y="473" fill="#e8eef9" font-size="13" font-weight="600">Container image is not pinned</text>
+
+  <rect x="276" y="572" width="886" height="120" rx="16" fill="#0e1729" stroke="#1d2740"/>
+  <text x="298" y="606" fill="#e8eef9" font-size="16" font-weight="700">Module status</text>
+  <g font-size="13" fill="#cdd9f0">
+    <rect x="298" y="624" width="160" height="48" rx="11" fill="#0f1830" stroke="#1d2740"/>
+    <text x="316" y="654" font-weight="600">Podscope</text>
+    <rect x="470" y="624" width="160" height="48" rx="11" fill="#0f1830" stroke="#1d2740"/>
+    <text x="488" y="654" font-weight="600">Dockyard</text>
+    <rect x="642" y="624" width="160" height="48" rx="11" fill="#0f1830" stroke="#1d2740"/>
+    <text x="660" y="654" font-weight="600">Gatehouse</text>
+    <rect x="814" y="624" width="160" height="48" rx="11" fill="#0f1830" stroke="#1d2740"/>
+    <text x="832" y="654" font-weight="600">Stacklint</text>
+    <rect x="986" y="624" width="156" height="48" rx="11" fill="#0f1830" stroke="#1d2740"/>
+    <text x="1004" y="654" font-weight="600">Tracepack</text>
+  </g>
 </svg>

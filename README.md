@@ -1,72 +1,70 @@
 # OpsDeck Suite
 
-OpsDeck Suite is the final integrated DevOps and DevSecOps platform layer for the modular product ecosystem around OpsDeck Core.
+OpsDeck Suite is a unified DevOps and DevSecOps review platform for engineering teams. It brings Kubernetes, container builds, CI/CD pipelines, infrastructure-as-code, secrets, and dependency reviews into one product workspace — with a shared finding schema, transparent risk scoring, remediation guidance, and exportable reports.
 
-It brings together the current review modules into one product-style web experience:
-
-- Podscope for Kubernetes manifest review
-- Dockyard for Dockerfile and container build review
-- Gatehouse for CI/CD pipeline review
-- Stacklint for Terraform, Docker Compose, and IaC review
-- Tracepack for secrets, dependencies, and lightweight SBOM review
-- Signalbook, Cloud Posture, and Report Builder as planned expansion modules
-
-The goal is to provide one interface where teams can paste configuration, select a module, run analysis, review findings, and export a structured result that can later be connected to the standalone module APIs.
+It is the integrated platform layer that sits on top of the standalone modules in the OpsDeck ecosystem. It is **not** a single scanner: it is the unified control plane where teams create projects, run reviews across engineering domains, see findings in one place, prioritize risk, and generate reports.
 
 ![OpsDeck Suite dashboard](docs/images/opsdeck-suite-dashboard.svg)
 
 ## Why this exists
 
-DevOps and DevSecOps teams often review Kubernetes YAML, Dockerfiles, CI/CD pipelines, Terraform, dependency manifests, and secrets with separate tools. OpsDeck Suite provides a unified control plane for those checks.
+DevOps and DevSecOps teams review Kubernetes YAML, Dockerfiles, CI/CD pipelines, Terraform, dependency manifests, and secrets with a different tool for each domain. The findings live in different formats, scoring is inconsistent, and there is no single view of operational risk.
 
-This repository is intentionally focused on integration and product experience. It does not replace the standalone modules. Instead, it defines the unified UI, shared finding schema, module registry, API contract, and report flow that can later connect to each module as a service.
+OpsDeck Suite provides one surface for all of those reviews:
 
-## Current capabilities
+- **DevSecOps review** across five engineering domains today
+- **Operational readiness** and reliability checks, not just vulnerabilities
+- **Risk visibility** through a unified score, grade, and severity breakdown
+- **Engineering guardrails** with deterministic, local-first analysis
+- **Remediation workflow** with per-finding impact, fixes, and safer examples
+- **Reporting** via Markdown and HTML export
 
-- Unified module registry
-- Unified analyzer API
-- Auto detection for common inputs
-- Deterministic review logic for the first five review modules
-- Severity and category counts
-- Risk score and grade
-- Markdown report export
-- Integration schema endpoint
-- Polished Next.js frontend scaffold
-- FastAPI backend scaffold
-- Local demo examples
+The repository is focused on the integrated product experience. It preserves the standalone module concepts but presents them through a single workflow.
 
-## Included modules
+## What it reviews
 
-| Module | Status | Purpose |
+| Domain | Module | Status |
 | --- | --- | --- |
-| OpsDeck Core | Active | Projects, runs, findings, and platform overview |
-| Podscope | Active | Kubernetes manifest review |
-| Dockyard | Active | Dockerfile and container build review |
-| Gatehouse | Active | CI/CD pipeline review |
-| Stacklint | Active | Terraform, Docker Compose, and IaC review |
-| Tracepack | Active | Secrets, dependencies, and lightweight SBOM review |
-| Signalbook | Planned | Observability, alerts, SLOs, incidents, and runbooks |
-| Cloud Posture Lite | Planned | Lightweight cloud configuration review |
-| Report Builder | Planned | Executive and technical report generation |
+| Kubernetes manifests | Podscope | Active |
+| Dockerfiles and container builds | Dockyard | Active |
+| CI/CD pipelines | Gatehouse | Active |
+| Terraform and IaC | Stacklint | Active |
+| Secrets and dependencies | Tracepack | Active |
+| Observability and runbook readiness | Signalbook | Planned |
+| Cloud posture | Cloud Posture Lite | Planned |
+| Executive and technical reports | Report Builder | Planned |
+
+![Review modules](docs/images/opsdeck-suite-modules.svg)
+
+## Product experience
+
+The frontend is a multi-route SaaS-style app with sidebar navigation:
+
+- **Overview** — risk dashboard, recent runs, module status
+- **Projects** — lightweight local workspace model
+- **Analyze** — input editor, module selector, sample loader, scored result
+- **Modules** — full catalog with rules, examples, and integration mode
+- **Findings** — unified, filterable, searchable findings queue with a detail drawer
+- **Reports** — Markdown report preview, copy, and download
+- **Integrations** — live integration contract and example webhook payload
+- **Settings** — runtime status, scoring model, and local data controls
 
 ## Architecture
 
-![OpsDeck Suite flow](docs/images/opsdeck-suite-flow.svg)
+![Architecture](docs/images/opsdeck-suite-architecture.svg)
 
-The MVP uses embedded deterministic analyzers so the platform can run locally without external services.
+The MVP uses embedded deterministic analyzers so the platform runs locally without external services. The same unified schema is designed to back module APIs or workers later.
 
-Later production architecture:
+![Unified review flow](docs/images/opsdeck-suite-flow.svg)
 
 ```text
-OpsDeck Suite Frontend
+Next.js Frontend
         |
-OpsDeck Suite API
+FastAPI Backend  (/api/analyze, /api/report, /api/integration/schema, /api/ai)
         |
-Module Connector Layer
+Orchestrator     (auto-routing, scoring, redaction, reporting)
         |
-Podscope API | Dockyard API | Gatehouse API | Stacklint API | Tracepack API
-        |
-Shared findings, runs, projects, reports, and integrations
+Embedded analyzers: Podscope | Dockyard | Gatehouse | Stacklint | Tracepack
 ```
 
 ## Repository structure
@@ -75,19 +73,19 @@ Shared findings, runs, projects, reports, and integrations
 opsdeck-suite
 ├── apps/api
 │   ├── app
-│   │   ├── api
-│   │   ├── core
-│   │   ├── services
+│   │   ├── api/routes.py
+│   │   ├── core/settings.py
+│   │   ├── services/        analyzers, detection, orchestrator, scoring, reporting, ai, redaction
 │   │   └── schemas.py
 │   ├── tests
 │   └── requirements.txt
 ├── apps/web
-│   ├── app
-│   ├── components
-│   ├── lib
+│   ├── app/                 overview, analyze, modules, findings, reports, integrations, projects, settings
+│   ├── components/
+│   ├── lib/                 api client, store, formatting
 │   └── package.json
-├── examples
-├── docs/images
+├── examples/                risky and hardened demo files
+├── docs/images/             local SVG assets
 ├── docker-compose.yml
 └── README.md
 ```
@@ -98,17 +96,8 @@ opsdeck-suite
 docker compose up --build
 ```
 
-Frontend:
-
-```text
-http://localhost:3000
-```
-
-Backend:
-
-```text
-http://localhost:8080
-```
+- Frontend: http://localhost:3000
+- Backend: http://localhost:8080
 
 ## Backend manual setup
 
@@ -143,59 +132,51 @@ npm run dev
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | /health | Liveness check |
-| GET | /ready | Readiness check |
-| GET | /api/modules | Module registry |
+| GET | /ready | Readiness check and AI provider status |
+| GET | /api/modules | Module registry and categories |
 | GET | /api/rules | Rule registry |
-| GET | /api/examples | Local examples |
+| GET | /api/examples | Local demo examples |
 | POST | /api/analyze | Run a unified review |
-| POST | /api/report/markdown | Export markdown report |
+| POST | /api/analyze/batch | Multi-file run with a merged risk score |
+| POST | /api/report/markdown | Export a Markdown report |
+| POST | /api/report/html | Export an HTML report |
+| POST | /api/ai/summarize | Optional AI executive summary (disabled by default) |
+| POST | /api/ai/remediate | Optional AI remediation guidance (disabled by default) |
 | GET | /api/integration/schema | Stable integration contract |
 
-## Example API usage
+### Example API usage
 
 ```bash
 curl -X POST http://localhost:8080/api/analyze \
   -H "Content-Type: application/json" \
-  -d '{"module":"auto","filename":"deployment.yaml","project_name":"demo","content":"apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - name: app\n    image: nginx:latest\n    securityContext:\n      privileged: true"}'
+  -d '{
+    "module": "auto",
+    "filename": "deployment.yaml",
+    "project_name": "payments-platform",
+    "content": "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - name: app\n    image: nginx:latest\n    securityContext:\n      privileged: true"
+  }'
 ```
+
+`POST /api/analyze` accepts `module`, `content`, `filename`, `input_type`, `project_name`, `environment`, `strict_mode`, `categories`, and `tags`. It returns a `run_id`, `module`, `module_name`, `score`, `grade`, `grade_explanation`, `summary`, detected `input_type`, `resources`, `findings`, `severity_counts`, `category_counts`, `module_counts`, `top_risks`, and `recommended_next_steps`.
 
 ## Unified finding schema
 
-Each finding includes:
+Every module emits the same finding shape:
 
-- id
-- title
-- module
-- severity
-- status
-- category
-- resource
-- location
-- evidence
-- description
-- impact
-- remediation
-- safer_example
-- confidence
+```text
+id, rule_id, module, module_name, title, severity, status, category, priority,
+resource_type, resource_name, file_path, line, field_path, evidence,
+description, impact, remediation, safer_example, confidence, references, tags
+```
 
-Severity values:
-
-- critical
-- high
-- medium
-- low
-- info
-
-Status values:
-
-- fail
-- warn
-- pass
-- info
+- **Severity:** `critical`, `high`, `medium`, `low`, `info`
+- **Status:** `fail`, `warn`, `pass`, `info`
+- **Priority:** `P1`–`P4`, derived from severity
+- **Categories** include Kubernetes, Container Build, CI/CD, Infrastructure-as-Code, Secrets, Dependency Hygiene, Supply Chain, IAM & Permissions, Network Exposure, Storage, Runtime Security, Reliability, Observability, State & Workflow, Cloud Posture, and Reporting.
 
 ## Scoring model
 
-The score starts at 100 and subtracts points based on severity and confidence.
+The score starts at 100 and subtracts a severity penalty weighted by each finding's confidence.
 
 | Severity | Base penalty |
 | --- | --- |
@@ -205,51 +186,46 @@ The score starts at 100 and subtracts points based on severity and confidence.
 | Low | 3 |
 | Info | 0 |
 
-Grades:
-
 | Score | Grade |
 | --- | --- |
-| 90-100 | A |
-| 75-89 | B |
-| 60-74 | C |
-| 40-59 | D |
-| 0-39 | F |
+| 90–100 | A |
+| 80–89 | B |
+| 70–79 | C |
+| 60–69 | D |
+| Below 60 | F |
 
-## Integration plan
+The API returns a `grade_explanation`, severity/category/module counts, and `top_risks`, so the score is transparent in both the API and the UI.
 
-This platform can later connect to the standalone repositories through a connector layer:
+## Reports
 
-- Podscope can own Kubernetes review depth
-- Dockyard can own Dockerfile review depth
-- Gatehouse can own pipeline review depth
-- Stacklint can own IaC review depth
-- Tracepack can own secret and dependency review depth
-- OpsDeck Core can own projects, users, runs, history, and findings
-- Report Builder can own final HTML, Markdown, and PDF output
+`POST /api/report/markdown` produces a report with the project name, date, module, overall score and grade, executive summary, severity and category summaries, top critical/high findings, technical findings with remediation and safer examples, a remediation roadmap, and a module-metadata appendix. The Reports page renders a preview with copy and download. An HTML report is available via `POST /api/report/html`. PDF export is on the roadmap.
 
-The endpoint `/api/integration/schema` documents the stable JSON contract for future ingestion.
+## Optional AI features
 
-## Roadmap
+AI is **disabled by default** (`AI_PROVIDER=none`) and deterministic analysis works fully without it. A provider abstraction is prepared for `none`, `openai`, `anthropic`, and `local`. When AI is off, `/api/ai/*` returns deterministic, locally generated text.
 
-- Add persistent projects and runs
-- Add authentication and workspace boundaries
-- Add database-backed history
-- Add module connector configuration
-- Add webhook ingestion
-- Add PR comment output
-- Add report builder
-- Add Signalbook runbook generation
-- Add Cloud Posture Lite connector
-- Add optional AI remediation layer with safe redaction
-- Add RBAC and audit logs
+Security rule: secret-like evidence is redacted before output, and Tracepack evidence is always redacted before any AI provider call. No real secrets or API keys are stored in this repository.
 
-## Security notes
+## Integration contract
 
-- The demo analyzer is deterministic and local
-- No real secrets are included
-- Secret-like evidence is redacted before output
-- The frontend should not be used as a security boundary
-- Production deployments should add authentication, authorization, rate limits, and audit logs
+`GET /api/integration/schema` documents the stable JSON contract for ingestion, including the analyze request fields, finding fields, result fields, severity/status values, and an example `run.completed` webhook payload. The current integration mode is **embedded**; the same contract is designed to back future module APIs and workers without changing consumers.
+
+Planned integrations include GitHub Actions, GitLab CI, Jenkins, Terraform Cloud, Atlantis, Spacelift, Kubernetes admission review, Slack, Jira, Linear, SIEM/SOAR, webhooks, OpsDeck Core, and external scanners such as Checkov, tfsec, Trivy, Syft, Grype, Semgrep, and GitGuardian.
+
+## Examples
+
+The `examples/` directory contains safe, risky-versus-hardened demo files for every active module:
+
+```text
+podscope-risky.yaml            podscope-hardened.yaml
+dockyard-risky.Dockerfile      dockyard-hardened.Dockerfile
+gatehouse-risky-github-actions.yml   gatehouse-hardened-github-actions.yml
+stacklint-risky-terraform.tf   stacklint-hardened-terraform.tf
+tracepack-risky-env.env        tracepack-hardened-env.example
+tracepack-risky-package.json
+```
+
+The Analyze page loads these from `GET /api/examples`.
 
 ## Testing
 
@@ -257,13 +233,8 @@ Backend:
 
 ```bash
 cd apps/api
-pytest
-```
-
-Python syntax:
-
-```bash
 python -m compileall app
+pytest
 ```
 
 Frontend:
@@ -275,8 +246,54 @@ npm run typecheck
 npm run build
 ```
 
-Docker validation:
+Docker:
 
 ```bash
 docker compose config
+docker compose up --build
+```
+
+### End-to-end check
+
+With both services running, an end-to-end smoke test is: open the app, load a sample on the Analyze page, run the analysis, confirm the score and findings appear, open a finding in the drawer, generate and download a report, then switch modules and run a second analysis.
+
+## Roadmap
+
+- Persistent projects and runs in PostgreSQL
+- Authentication, organizations, and team workspaces
+- Run history and risk trends over time
+- A single merge-risk score across Kubernetes, Dockerfile, CI/CD, IaC, and dependencies
+- GitHub PR review app with inline comments
+- Module connector layer for standalone module APIs and workers
+- Webhook ingestion and Slack/Jira/Linear delivery
+- Signalbook observability and runbook readiness
+- Cloud Posture Lite connector
+- Report Builder with HTML and PDF output
+- Optional AI remediation with safe redaction
+- Plugin-based custom analyzers
+
+## Product direction
+
+OpsDeck Suite is positioned to become the front door for DevOps and DevSecOps reviews:
+
+- A single **merge-risk score** that combines every domain a change touches
+- A **PR review layer** that runs before production and explains what to fix first
+- **Risk trends** and comparisons across teams, projects, and environments
+- An **orchestration layer** that integrates external scanners rather than replacing them
+- A **local-first** experience today that can grow into multi-tenant SaaS
+
+## Security notes
+
+- Deterministic analysis runs locally with no external calls.
+- No real secrets or API keys are included; demo files are safe.
+- Secret-like evidence is redacted before output.
+- AI is opt-in and off by default.
+- The frontend is not a security boundary; production deployments should add authentication, authorization, rate limits, and audit logs.
+
+## Contributing
+
+1. Keep analyzers deterministic and the finding schema stable.
+2. Add new rules to the registry in `apps/api/app/services/modules.py` and the matching analyzer.
+3. Add backend tests in `apps/api/tests` and keep `npm run typecheck` and `npm run build` green.
+4. Use the existing product language and avoid placeholder or unfinished content.
 ```

@@ -12,6 +12,7 @@ __pycache__
 .env.local
 *.pyc
 *.log
+*.tsbuildinfo
 .DS_Store
 coverage
 playwright-report
