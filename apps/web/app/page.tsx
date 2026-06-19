@@ -6,7 +6,7 @@ import { getModules, type ModuleInfo } from "../lib/api"
 import { formatDate, gradeTone } from "../lib/format"
 import { useStore } from "../lib/store"
 import { Icon } from "../components/Icon"
-import { EmptyState, PageHeader, ScoreRing, SeverityBar, SeverityLegend, StatCard } from "../components/ui"
+import { CountBars, EmptyState, PageHeader, ScoreRing, SeverityBar, SeverityLegend, StatCard } from "../components/ui"
 
 export default function OverviewPage() {
   const { runs, lastResult, activeProject } = useStore()
@@ -111,6 +111,19 @@ export default function OverviewPage() {
           )}
         </section>
       </div>
+
+      {lastResult && lastResult.findings.length ? (
+        <div className="grid cols-2 section-gap">
+          <section className="panel">
+            <div className="panel-title"><h2>Risk by category</h2><span className="eyebrow">last run</span></div>
+            <CountBars counts={lastResult.category_counts} accent="var(--accent)" />
+          </section>
+          <section className="panel">
+            <div className="panel-title"><h2>Risk by module</h2><span className="eyebrow">last run</span></div>
+            <CountBars counts={lastResult.module_counts} accent="var(--brand-2)" />
+          </section>
+        </div>
+      ) : null}
 
       <section className="panel section-gap">
         <div className="panel-title">

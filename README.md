@@ -25,14 +25,17 @@ The repository is focused on the integrated product experience. It preserves the
 
 | Domain | Module | Status |
 | --- | --- | --- |
+| Platform control room | OpsDeck Core | Active |
 | Kubernetes manifests | Podscope | Active |
 | Dockerfiles and container builds | Dockyard | Active |
 | CI/CD pipelines | Gatehouse | Active |
 | Terraform and IaC | Stacklint | Active |
 | Secrets and dependencies | Tracepack | Active |
-| Observability and runbook readiness | Signalbook | Planned |
-| Cloud posture | Cloud Posture Lite | Planned |
+| Observability and runbook readiness | Signalbook | Experimental (embedded) |
+| Cloud posture | Cloud Posture Lite | Experimental (embedded) |
 | Executive and technical reports | Report Builder | Planned |
+
+Eight standalone repositories feed this platform. Their analyzer concepts are ported into OpsDeck Suite as clean embedded adapters behind a unified schema; the same adapter layer is designed to call the standalone module APIs in external mode later. The five core review modules plus Signalbook and Cloud Posture Lite run today as embedded analyzers; Report Builder maps to the built-in report engine.
 
 ![Review modules](docs/images/opsdeck-suite-modules.svg)
 
@@ -84,8 +87,9 @@ opsdeck-suite
 │   ├── components/
 │   ├── lib/                 api client, store, formatting
 │   └── package.json
-├── examples/                risky and hardened demo files
+├── examples/                risky and hardened demo files for every module
 ├── docs/images/             local SVG assets
+├── docs/integrations/       example CI quality-gate workflow
 ├── docker-compose.yml
 └── README.md
 ```
@@ -210,7 +214,9 @@ Security rule: secret-like evidence is redacted before output, and Tracepack evi
 
 `GET /api/integration/schema` documents the stable JSON contract for ingestion, including the analyze request fields, finding fields, result fields, severity/status values, and an example `run.completed` webhook payload. The current integration mode is **embedded**; the same contract is designed to back future module APIs and workers without changing consumers.
 
-Planned integrations include GitHub Actions, GitLab CI, Jenkins, Terraform Cloud, Atlantis, Spacelift, Kubernetes admission review, Slack, Jira, Linear, SIEM/SOAR, webhooks, OpsDeck Core, and external scanners such as Checkov, tfsec, Trivy, Syft, Grype, Semgrep, and GitGuardian.
+Planned integrations include GitHub Actions, GitLab CI, Jenkins, Terraform Cloud, Atlantis, Spacelift, Kubernetes admission review, Slack, Jira, Linear, SIEM/SOAR, webhooks, OpsDeck Core, and external scanners such as Checkov, tfsec, Trivy, Syft, Grype, Semgrep, GitGuardian, Gitleaks, CycloneDX, SPDX, OPA, and Conftest.
+
+A copy-paste GitHub Actions quality gate that calls `/api/analyze` and fails the build below a score threshold lives at [docs/integrations/github-actions-example.yml](docs/integrations/github-actions-example.yml).
 
 ## Examples
 
@@ -223,6 +229,8 @@ gatehouse-risky-github-actions.yml   gatehouse-hardened-github-actions.yml
 stacklint-risky-terraform.tf   stacklint-hardened-terraform.tf
 tracepack-risky-env.env        tracepack-hardened-env.example
 tracepack-risky-package.json
+signalbook-risky-alerts.yml    signalbook-hardened-alerts.yml
+cloud-posture-risky-aws.json   cloud-posture-hardened-aws.json
 ```
 
 The Analyze page loads these from `GET /api/examples`.

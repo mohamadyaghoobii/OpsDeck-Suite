@@ -480,6 +480,15 @@ pre.safe { color: #b9f5d8; }
 .module-stats { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-dim); margin: 6px 0 12px; }
 .module-stats strong { color: var(--text); }
 .module-stats .mode { margin-left: auto; text-transform: uppercase; letter-spacing: 0.06em; }
+.module-repo { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--brand-2); margin-bottom: 12px; }
+.module-repo:hover { text-decoration: underline; }
+
+.count-bars { display: flex; flex-direction: column; gap: 9px; }
+.count-row { display: grid; grid-template-columns: 150px 1fr 32px; align-items: center; gap: 12px; }
+.count-label { font-size: 13px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count-track { height: 9px; border-radius: 999px; background: rgba(120, 140, 180, 0.12); overflow: hidden; }
+.count-fill { display: block; height: 100%; border-radius: 999px; }
+.count-value { font-size: 13px; font-weight: 700; text-align: right; }
 
 /* ---------- tables / lists ---------- */
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -64,12 +64,14 @@ export type AnalyzeResult = {
 export type ModuleInfo = {
   id: string
   name: string
+  slug: string
   short_description: string
   long_description: string
   status: "active" | "planned" | "experimental"
   domain: string
   category: string
   input_types: string[]
+  rule_categories: string[]
   example_files: string[]
   rule_count: number
   example_count: number
@@ -77,7 +79,9 @@ export type ModuleInfo = {
   endpoint: string
   icon: string
   integration_mode: "embedded" | "api" | "planned"
-  repository?: string | null
+  analyzable: boolean
+  source_repository?: string | null
+  roadmap_notes?: string | null
 }
 
 export type RuleInfo = {

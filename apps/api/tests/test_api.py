@@ -173,3 +173,82 @@ def test_integration_schema_contract():
     assert body["platform"] == "opsdeck-suite"
     assert "finding_fields" in body
     assert "webhook_example" in body
+
+
+def test_registry_includes_core_and_embedded_modules():
+    modules = {m["id"]: m for m in client.get("/api/modules").json()["modules"]}
+    assert "opsdeck-core" in modules
+    assert modules["opsdeck-core"]["analyzable"] is False
+    for module_id in ("signalbook", "cloudposture"):
+        assert modules[module_id]["status"] == "experimental"
+        assert modules[module_id]["integration_mode"] == "embedded"
+        assert modules[module_id]["rule_count"] > 0
+    for module in modules.values():
+        assert {"slug", "rule_categories", "source_repository"} <= set(module)
+
+
+def test_signalbook_flags_alert_quality():
+    content = """
+groups:
+  - name: payments
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0
+"""
+    body = analyze("signalbook", content, "alerts.yml").json()
+    assert body["module"] == "signalbook"
+    rule_ids = {item["rule_id"] for item in body["findings"]}
+    assert "obs-no-for-duration" in rule_ids
+    assert "obs-no-severity-label" in rule_ids
+
+
+def test_signalbook_hardened_alert_is_clean():
+    content = """
+# slo: 99.9%
+groups:
+  - name: payments
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: too many errors
+          runbook_url: https://runbooks/payments
+"""
+    body = analyze("signalbook", content, "alerts.yml").json()
+    assert body["score"] == 100
+    assert body["findings"] == []
+
+
+def test_cloudposture_flags_public_bucket_and_open_sg():
+    content = '{"buckets":[{"name":"x","public":true,"encryption":false}],"security_groups":[{"name":"sg","ingress":[{"port":22,"cidr":"0.0.0.0/0"}]}],"identities":[{"name":"a","admin":true}]}'
+    body = analyze("cloudposture", content, "aws.json").json()
+    rule_ids = {item["rule_id"] for item in body["findings"]}
+    assert {"cloud-public-bucket", "cloud-open-security-group", "cloud-iam-admin"} <= rule_ids
+
+
+def test_auto_detection_routes_signalbook_and_cloud():
+    alerts = analyze("auto", "groups:\n  - name: x\n    rules:\n      - alert: A\n        expr: up == 0\n", "alerts.yml").json()
+    assert alerts["module"] == "signalbook"
+    cloud = analyze("auto", '{"buckets":[{"name":"b","public":true}]}', "cloud-aws.json").json()
+    assert cloud["module"] == "cloudposture"
+
+
+def test_batch_honors_per_file_module():
+    body = client.post("/api/analyze/batch", json={
+        "project_name": "pytest",
+        "files": [
+            {"filename": "Dockerfile", "content": "FROM node:latest", "module": "dockyard"},
+            {"filename": "alerts.yml", "content": "groups:\n  - name: x\n    rules:\n      - alert: A\n        expr: up == 0\n", "module": "signalbook"},
+        ],
+    }).json()
+    modules = {result["module"] for result in body["results"]}
+    assert modules == {"dockyard", "signalbook"}
+
+
+def test_new_categories_present():
+    categories = client.get("/api/modules").json()["categories"]
+    assert "Cost & Hygiene" in categories
+    assert "Maintainability" in categories

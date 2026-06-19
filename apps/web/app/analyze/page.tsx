@@ -9,7 +9,7 @@ import { useStore } from "../../lib/store"
 import { Icon } from "../../components/Icon"
 import { FindingDrawer } from "../../components/FindingDrawer"
 import { FindingRow } from "../../components/FindingRow"
-import { EmptyState, PageHeader, ScoreRing, SeverityBar, SeverityLegend, Spinner } from "../../components/ui"
+import { CountBars, EmptyState, PageHeader, ScoreRing, SeverityBar, SeverityLegend, Spinner } from "../../components/ui"
 
 const MODULE_OPTIONS = [
   { id: "auto", label: "Auto detect" },
@@ -18,6 +18,8 @@ const MODULE_OPTIONS = [
   { id: "gatehouse", label: "Gatehouse · CI/CD" },
   { id: "stacklint", label: "Stacklint · IaC" },
   { id: "tracepack", label: "Tracepack · Secrets & Deps" },
+  { id: "signalbook", label: "Signalbook · Observability" },
+  { id: "cloudposture", label: "Cloud Posture Lite · Cloud" },
 ]
 
 function AnalyzeInner() {
@@ -172,6 +174,19 @@ function AnalyzeInner() {
           )}
         </section>
       </div>
+
+      {result && result.findings.length ? (
+        <div className="grid cols-2 section-gap">
+          <section className="panel">
+            <div className="panel-title"><h2>Category breakdown</h2><span className="eyebrow">by risk area</span></div>
+            <CountBars counts={result.category_counts} accent="var(--accent)" />
+          </section>
+          <section className="panel">
+            <div className="panel-title"><h2>Module breakdown</h2><span className="eyebrow">by analyzer</span></div>
+            <CountBars counts={result.module_counts} accent="var(--brand-2)" />
+          </section>
+        </div>
+      ) : null}
 
       <section className="panel section-gap">
         <div className="panel-title">

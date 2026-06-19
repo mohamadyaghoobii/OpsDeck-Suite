@@ -1,0 +1,27 @@
+# Example: run an OpsDeck Suite review in CI and fail on low scores.
+# Copy into .github/workflows/ in a target repository.
+name: opsdeck-review
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  opsdeck-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
+
+      - name: Review Dockerfile with OpsDeck Suite
+        run: |
+          score=$(curl -fsS -X POST "$OPSDECK_API/api/analyze" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -Rn --arg c "$(cat Dockerfile)" '{module:"auto", filename:"Dockerfile", content:$c}')" \
+            | jq '.score')
+          echo "OpsDeck score: $score"
+          if [ "$score" -lt 70 ]; then
+            echo "::error::OpsDeck score $score is below the quality gate (70)"
+            exit 1
+          fi
+        env:
+          OPSDECK_API: ${{ vars.OPSDECK_API_BASE_URL }}

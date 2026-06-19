@@ -93,6 +93,27 @@ export function SeverityLegend({ counts }: { counts: Record<string, number> }) {
   )
 }
 
+export function CountBars({ counts, accent }: { counts: Record<string, number>; accent?: string }) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1])
+  if (!entries.length) {
+    return <p className="hint-text">No data to break down yet.</p>
+  }
+  const max = Math.max(...entries.map(([, value]) => value))
+  return (
+    <div className="count-bars">
+      {entries.map(([label, value]) => (
+        <div key={label} className="count-row">
+          <span className="count-label">{label}</span>
+          <span className="count-track">
+            <span className="count-fill" style={{ width: `${(value / max) * 100}%`, background: accent || "var(--brand)" }} />
+          </span>
+          <strong className="count-value">{value}</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function EmptyState({ title, description, action }: {
   title: string
   description: string

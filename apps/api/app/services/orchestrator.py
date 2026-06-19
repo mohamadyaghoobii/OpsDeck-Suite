@@ -9,9 +9,11 @@ from app.schemas import (
     Finding,
 )
 from app.services.analyzers import (
+    analyze_cloudposture,
     analyze_dockyard,
     analyze_gatehouse,
     analyze_podscope,
+    analyze_signalbook,
     analyze_stacklint,
     analyze_tracepack,
 )
@@ -30,6 +32,8 @@ ANALYZERS = {
     "gatehouse": analyze_gatehouse,
     "stacklint": analyze_stacklint,
     "tracepack": analyze_tracepack,
+    "signalbook": analyze_signalbook,
+    "cloudposture": analyze_cloudposture,
 }
 
 NEXT_STEPS = {
@@ -57,6 +61,16 @@ NEXT_STEPS = {
         "Rotate any exposed credentials immediately",
         "Pin dependency versions for reproducible builds",
         "Generate and store an SBOM for the project",
+    ],
+    "signalbook": [
+        "Add for durations and severity labels to alerts",
+        "Attach runbook links to every alert",
+        "Define SLOs and track error budgets",
+    ],
+    "cloudposture": [
+        "Block public storage and restrict open security groups",
+        "Enable encryption and audit logging everywhere",
+        "Apply least privilege to over-privileged identities",
     ],
 }
 
@@ -141,9 +155,10 @@ def analyze_batch(request: BatchAnalyzeRequest) -> BatchAnalyzeResponse:
 
     for item in request.files:
         sub = analyze(AnalyzeRequest(
-            module="auto",
+            module=item.module,
             content=item.content,
-            filename=item.filename,
+            filename=item.file_path or item.filename,
+            input_type=item.input_type,
             project_name=request.project_name,
             environment=request.environment,
             strict_mode=request.strict_mode,

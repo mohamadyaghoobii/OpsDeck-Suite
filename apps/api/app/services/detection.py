@@ -11,6 +11,8 @@ def detect_module(content: str, filename: str | None) -> str:
         return "stacklint"
     if "dockerfile" in name or re.search(r"(?m)^from\s+\S+", text):
         return "dockyard"
+    if "alert" in name or ("groups:" in text and ("alert:" in text or "expr:" in text)):
+        return "signalbook"
     if "jenkinsfile" in name or ".github/workflows" in name or "github/workflows" in name:
         return "gatehouse"
     if "stages:" in text or ("jobs:" in text and "runs-on" in text) or ("on:" in text and "uses:" in text):
@@ -19,6 +21,10 @@ def detect_module(content: str, filename: str | None) -> str:
         return "tracepack"
     if "apiversion:" in text and "kind:" in text:
         return "podscope"
+    if content.strip().startswith("{") and any(key in text for key in ['"security_groups"', '"securitygroups"', '"buckets"', '"identities"', '"cloudtrail"']):
+        return "cloudposture"
+    if "cloud" in name and (content.strip().startswith("{") or name.endswith((".json", ".yaml", ".yml"))):
+        return "cloudposture"
     if "dependencies" in text or "api_key" in text or "=" in text:
         return "tracepack"
     return "tracepack"
@@ -32,6 +38,8 @@ def detect_input_type(content: str, filename: str | None) -> str:
         return "dockerfile"
     if name.endswith(".env") or "/.env" in name:
         return "dotenv"
+    if "groups:" in content and ("alert:" in content or "expr:" in content):
+        return "prometheus-rules"
     if name.endswith(".json") or content.strip().startswith("{"):
         return "json"
     if name.endswith("requirements.txt"):

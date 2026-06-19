@@ -4,7 +4,10 @@ from pydantic import BaseModel, Field
 Severity = Literal["critical", "high", "medium", "low", "info"]
 Status = Literal["fail", "warn", "pass", "info"]
 Priority = Literal["P1", "P2", "P3", "P4"]
-ModuleName = Literal["auto", "podscope", "dockyard", "gatehouse", "stacklint", "tracepack"]
+ModuleName = Literal[
+    "auto", "podscope", "dockyard", "gatehouse", "stacklint",
+    "tracepack", "signalbook", "cloudposture",
+]
 ModuleStatus = Literal["active", "planned", "experimental"]
 IntegrationMode = Literal["embedded", "api", "planned"]
 
@@ -12,12 +15,14 @@ IntegrationMode = Literal["embedded", "api", "planned"]
 class ModuleInfo(BaseModel):
     id: str
     name: str
+    slug: str
     short_description: str
     long_description: str
     status: ModuleStatus
     domain: str
     category: str
     input_types: list[str]
+    rule_categories: list[str] = []
     example_files: list[str] = []
     rule_count: int = 0
     example_count: int = 0
@@ -25,7 +30,9 @@ class ModuleInfo(BaseModel):
     endpoint: str
     icon: str
     integration_mode: IntegrationMode
-    repository: Optional[str] = None
+    analyzable: bool = True
+    source_repository: Optional[str] = None
+    roadmap_notes: Optional[str] = None
 
 
 class RuleInfo(BaseModel):
@@ -52,6 +59,9 @@ class AnalyzeRequest(BaseModel):
 class BatchFile(BaseModel):
     filename: str
     content: str = Field(min_length=1)
+    file_path: Optional[str] = None
+    input_type: Optional[str] = None
+    module: ModuleName = "auto"
 
 
 class BatchAnalyzeRequest(BaseModel):

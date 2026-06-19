@@ -16,7 +16,8 @@ export default function ModulesPage() {
   }, [])
 
   const active = modules?.filter((m) => m.status === "active") ?? []
-  const planned = modules?.filter((m) => m.status !== "active") ?? []
+  const experimental = modules?.filter((m) => m.status === "experimental") ?? []
+  const planned = modules?.filter((m) => m.status === "planned") ?? []
 
   return (
     <div>
@@ -35,6 +36,15 @@ export default function ModulesPage() {
             {active.map((m) => <ModuleCard key={m.id} module={m} />)}
           </div>
         </>
+      ) : null}
+
+      {experimental.length ? (
+        <div className="section-gap">
+          <span className="eyebrow">Experimental · embedded</span>
+          <div className="modules-grid section-gap" style={{ marginTop: 10 }}>
+            {experimental.map((m) => <ModuleCard key={m.id} module={m} />)}
+          </div>
+        </div>
       ) : null}
 
       {planned.length ? (

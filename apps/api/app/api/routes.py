@@ -86,6 +86,15 @@ def integration_schema():
         ],
         "severity_values": ["critical", "high", "medium", "low", "info"],
         "status_values": ["fail", "warn", "pass", "info"],
+        "integration_modes": ["embedded", "api", "planned"],
+        "integration_targets": [
+            "github-actions", "gitlab-ci", "jenkins", "terraform-cloud", "atlantis",
+            "spacelift", "kubernetes-admission", "slack", "jira", "linear", "siem", "webhook",
+        ],
+        "external_scanners": [
+            "checkov", "tfsec", "trivy", "syft", "grype", "semgrep",
+            "gitguardian", "gitleaks", "cyclonedx", "spdx", "opa", "conftest",
+        ],
         "webhook_example": {
             "event": "run.completed",
             "platform": "opsdeck-suite",

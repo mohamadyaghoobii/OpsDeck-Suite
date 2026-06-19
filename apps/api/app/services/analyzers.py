@@ -131,6 +131,7 @@ def analyze_dockyard(content: str, filename: Optional[str] = None) -> tuple[list
     findings: list[Finding] = []
     resources = [ResourceSummary(type="Dockerfile", name=filename or "container-build", risk_hint="container build file")]
     has_user = False
+    has_healthcheck = "healthcheck" in content.lower()
     for number, line in enumerate(content.splitlines(), start=1):
         clean = line.strip()
         lower = clean.lower()
@@ -177,6 +178,15 @@ def analyze_dockyard(content: str, filename: Optional[str] = None) -> tuple[list
             "Add a dedicated non-root user and switch to it before CMD.",
             file_path=filename, evidence="USER directive missing",
             safer_example="RUN useradd -r appuser\nUSER appuser", confidence=0.7, tags=["docker", "runtime"]))
+    if not has_healthcheck:
+        findings.append(make_finding(
+            "docker-no-healthcheck", "No container HEALTHCHECK defined", "dockyard", "low", "Reliability",
+            "The Dockerfile does not define a HEALTHCHECK instruction.",
+            "Orchestrators cannot tell whether the container is actually serving traffic.",
+            "Add a HEALTHCHECK that probes the application's readiness endpoint.",
+            file_path=filename, evidence="HEALTHCHECK missing",
+            safer_example="HEALTHCHECK CMD curl -f http://localhost:8080/health || exit 1",
+            confidence=0.6, tags=["docker", "reliability"]))
     return findings, resources
 
 
@@ -276,6 +286,14 @@ def analyze_stacklint(content: str, filename: Optional[str] = None) -> tuple[lis
                 "The service may access host capabilities beyond container boundaries.",
                 "Remove privileged mode and grant only required capabilities.",
                 file_path=filename, line=number, evidence=clean, tags=["iac", "runtime"]))
+        if re.search(r'(actions|resources?)\s*=\s*\[?\s*"\*"', lower) or '"action": "*"' in lower or '"resource": "*"' in lower:
+            findings.append(make_finding(
+                "iac-iam-wildcard", "IAM policy uses a wildcard", "stacklint", "high", "IAM & Permissions",
+                "An IAM policy grants wildcard action or resource access.",
+                "Wildcard grants violate least privilege and widen blast radius on compromise.",
+                "Scope the policy to the specific actions and resources the workload needs.",
+                file_path=filename, line=number, evidence=clean,
+                safer_example='actions = ["s3:GetObject"]', confidence=0.75, tags=["iac", "iam"]))
     if not resources and "services:" in content.lower():
         for doc in parse_yaml_documents(content):
             services = doc.get("services") if isinstance(doc, dict) and isinstance(doc.get("services"), dict) else {}
@@ -342,4 +360,154 @@ def analyze_tracepack(content: str, filename: Optional[str] = None) -> tuple[lis
                 "Use exact versions and manage upgrades through automation.",
                 file_path=filename, line=number, evidence=stripped,
                 safer_example="requests==2.32.3", confidence=0.7, tags=["dependencies"]))
+    return findings, resources
+
+
+def analyze_signalbook(content: str, filename: Optional[str] = None) -> tuple[list[Finding], list[ResourceSummary]]:
+    findings: list[Finding] = []
+    resources: list[ResourceSummary] = []
+    docs = parse_yaml_documents(content)
+    alerts_seen = 0
+    for doc in docs:
+        groups = doc.get("groups") if isinstance(doc.get("groups"), list) else []
+        for group in groups:
+            rules = group.get("rules") if isinstance(group, dict) and isinstance(group.get("rules"), list) else []
+            for rule in rules:
+                if not isinstance(rule, dict) or "alert" not in rule:
+                    continue
+                alerts_seen += 1
+                alert_name = str(rule.get("alert", "alert"))
+                resources.append(ResourceSummary(type="alert", name=alert_name, risk_hint="prometheus alert"))
+                labels = rule.get("labels") if isinstance(rule.get("labels"), dict) else {}
+                annotations = rule.get("annotations") if isinstance(rule.get("annotations"), dict) else {}
+                if not rule.get("for"):
+                    findings.append(make_finding(
+                        "obs-no-for-duration", "Alert has no for duration", "signalbook", "medium", "Observability",
+                        f"Alert '{alert_name}' fires immediately with no for clause.",
+                        "Instant alerts are noisy and cause alert fatigue on transient spikes.",
+                        "Add a for duration so the condition must hold before firing.",
+                        resource_type="alert", resource_name=alert_name, file_path=filename,
+                        field_path="groups[].rules[].for", safer_example="for: 5m",
+                        confidence=0.7, tags=["observability", "alerting"]))
+                if not labels.get("severity"):
+                    findings.append(make_finding(
+                        "obs-no-severity-label", "Alert missing severity label", "signalbook", "low", "Observability",
+                        f"Alert '{alert_name}' has no severity label.",
+                        "Without a severity label the alert cannot be routed or prioritized.",
+                        "Add a severity label such as critical, warning, or info.",
+                        resource_type="alert", resource_name=alert_name, file_path=filename,
+                        field_path="groups[].rules[].labels.severity",
+                        safer_example="labels:\n  severity: critical", confidence=0.7, tags=["observability"]))
+                if not (annotations.get("runbook_url") or annotations.get("runbook") or annotations.get("summary")):
+                    findings.append(make_finding(
+                        "obs-no-runbook", "Alert missing runbook or summary", "signalbook", "low", "Observability",
+                        f"Alert '{alert_name}' has no runbook link or summary annotation.",
+                        "Responders lack context and next steps when the alert fires.",
+                        "Add a summary and a runbook_url annotation pointing to the response steps.",
+                        resource_type="alert", resource_name=alert_name, file_path=filename,
+                        field_path="groups[].rules[].annotations.runbook_url",
+                        safer_example="annotations:\n  summary: ...\n  runbook_url: https://runbooks/...",
+                        confidence=0.65, tags=["observability", "runbook"]))
+    if alerts_seen and "slo" not in content.lower() and "error_budget" not in content.lower():
+        findings.append(make_finding(
+            "obs-no-slo", "No SLO or error budget defined", "signalbook", "medium", "Reliability",
+            "The observability config defines alerts but no SLO or error budget.",
+            "Without an SLO there is no objective signal for reliability or release decisions.",
+            "Define an SLO target and track the error budget for the service.",
+            file_path=filename, field_path="slo", confidence=0.6, tags=["observability", "slo"]))
+    if not resources:
+        resources.append(ResourceSummary(type="observability", name=filename or "signals", risk_hint="observability config"))
+    return findings, resources
+
+
+def _coerce_list(value) -> list:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, dict):
+        return list(value.values())
+    return []
+
+
+def analyze_cloudposture(content: str, filename: Optional[str] = None) -> tuple[list[Finding], list[ResourceSummary]]:
+    findings: list[Finding] = []
+    resources: list[ResourceSummary] = []
+    data = parse_json(content)
+    if not data:
+        docs = parse_yaml_documents(content)
+        data = docs[0] if docs else {}
+
+    buckets = _coerce_list(data.get("buckets") or data.get("storage"))
+    for bucket in buckets:
+        if not isinstance(bucket, dict):
+            continue
+        name = str(bucket.get("name", "bucket"))
+        resources.append(ResourceSummary(type="storage", name=name, risk_hint="cloud storage"))
+        if bucket.get("public") is True or str(bucket.get("acl", "")).lower() in ("public", "public-read", "public-read-write"):
+            findings.append(make_finding(
+                "cloud-public-bucket", "Public storage bucket", "cloudposture", "high", "Cloud Posture",
+                f"Storage bucket '{name}' allows public access.",
+                "Public buckets can leak data and are a common cause of cloud breaches.",
+                "Block public access and grant access through scoped policies only.",
+                resource_type="storage", resource_name=name, file_path=filename,
+                field_path="buckets[].public", confidence=0.85, tags=["cloud", "storage"]))
+        if bucket.get("encryption") is False or str(bucket.get("encryption", "")).lower() == "disabled":
+            findings.append(make_finding(
+                "cloud-no-encryption", "Storage encryption disabled", "cloudposture", "medium", "Storage",
+                f"Storage bucket '{name}' has encryption at rest disabled.",
+                "Unencrypted data at rest is exposed if the storage medium is compromised.",
+                "Enable default encryption with a managed or customer-managed key.",
+                resource_type="storage", resource_name=name, file_path=filename,
+                field_path="buckets[].encryption", confidence=0.8, tags=["cloud", "storage"]))
+        if bucket.get("logging") is False:
+            findings.append(make_finding(
+                "cloud-no-logging", "Access logging disabled", "cloudposture", "medium", "Cloud Posture",
+                f"Storage bucket '{name}' has access logging disabled.",
+                "Without access logs, unauthorized access cannot be detected or investigated.",
+                "Enable access logging and ship logs to a central, retained location.",
+                resource_type="storage", resource_name=name, file_path=filename,
+                field_path="buckets[].logging", confidence=0.7, tags=["cloud", "logging"]))
+
+    groups = _coerce_list(data.get("security_groups") or data.get("securityGroups"))
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        gname = str(group.get("name", "security-group"))
+        resources.append(ResourceSummary(type="security-group", name=gname, risk_hint="network"))
+        for rule in _coerce_list(group.get("ingress")):
+            cidr = str(rule.get("cidr", "")) if isinstance(rule, dict) else ""
+            if cidr in ("0.0.0.0/0", "::/0"):
+                port = rule.get("port", "any") if isinstance(rule, dict) else "any"
+                findings.append(make_finding(
+                    "cloud-open-security-group", "Security group open to the internet", "cloudposture", "high", "Network Exposure",
+                    f"Security group '{gname}' exposes port {port} to {cidr}.",
+                    "Internet-facing ports are scanned and attacked continuously.",
+                    "Restrict ingress to known CIDR ranges or an identity-aware proxy.",
+                    resource_type="security-group", resource_name=gname, file_path=filename,
+                    field_path="security_groups[].ingress[].cidr", confidence=0.85, tags=["cloud", "network"]))
+
+    identities = _coerce_list(data.get("identities") or data.get("iam"))
+    for identity in identities:
+        if not isinstance(identity, dict):
+            continue
+        iname = str(identity.get("name", "identity"))
+        resources.append(ResourceSummary(type="identity", name=iname, risk_hint="iam identity"))
+        if identity.get("admin") is True or str(identity.get("policy", "")) == "*" or "*" in _coerce_list(identity.get("actions")):
+            findings.append(make_finding(
+                "cloud-iam-admin", "Over-privileged identity", "cloudposture", "high", "IAM & Permissions",
+                f"Identity '{iname}' has administrator-level access.",
+                "Over-privileged identities dramatically increase blast radius on compromise.",
+                "Apply least privilege and scope permissions to required actions only.",
+                resource_type="identity", resource_name=iname, file_path=filename,
+                field_path="identities[].admin", confidence=0.8, tags=["cloud", "iam"]))
+
+    if data.get("logging") is False or str(data.get("cloudtrail", "")).lower() == "disabled":
+        findings.append(make_finding(
+            "cloud-no-logging", "Account logging disabled", "cloudposture", "medium", "Cloud Posture",
+            "Account-level audit logging appears to be disabled.",
+            "Without audit logging, account activity cannot be monitored or investigated.",
+            "Enable account-wide audit logging and retain logs centrally.",
+            file_path=filename, field_path="logging", confidence=0.7, tags=["cloud", "logging"]))
+
+    if not resources:
+        resources.append(ResourceSummary(type="cloud-account", name=filename or "inventory", risk_hint="cloud inventory"))
     return findings, resources
