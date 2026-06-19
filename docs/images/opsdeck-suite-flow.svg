@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
+  <rect width="1200" height="520" rx="28" fill="#020617"/>
+  <text x="60" y="74" fill="#e0f2fe" font-family="Inter, Arial" font-size="34" font-weight="900">OpsDeck Suite integration flow</text>
+  <g fill="#0f172a" stroke="#334155" stroke-width="2">
+    <rect x="60" y="150" width="210" height="110" rx="22"/>
+    <rect x="350" y="150" width="210" height="110" rx="22"/>
+    <rect x="640" y="150" width="210" height="110" rx="22"/>
+    <rect x="930" y="150" width="210" height="110" rx="22"/>
+    <rect x="190" y="340" width="820" height="96" rx="24"/>
+  </g>
+  <g fill="#f8fafc" font-family="Inter, Arial" font-weight="800" font-size="22">
+    <text x="102" y="214">Input</text>
+    <text x="392" y="214">Module router</text>
+    <text x="682" y="214">Analyzer</text>
+    <text x="972" y="214">Report</text>
+    <text x="420" y="398">Stable finding and run schema for OpsDeck Core</text>
+  </g>
+  <g fill="#93c5fd" font-family="Inter, Arial" font-size="14">
+    <text x="102" y="238">YAML · TF · JSON · env</text>
+    <text x="392" y="238">auto or selected module</text>
+    <text x="682" y="238">deterministic checks</text>
+    <text x="972" y="238">Markdown · JSON</text>
+  </g>
+  <g stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M270 205H350"/>
+    <path d="M560 205H640"/>
+    <path d="M850 205H930"/>
+    <path d="M745 260V340"/>
+  </g>
+</svg>

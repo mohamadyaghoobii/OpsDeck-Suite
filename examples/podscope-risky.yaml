@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-api
+spec:
+  hostNetwork: true
+  containers:
+    - name: api
+      image: nginx:latest
+      securityContext:
+        privileged: true
